@@ -18,6 +18,7 @@ decisions come from [REBOOKING_SPEC.md](REBOOKING_SPEC.md).
 
 | Path | Purpose |
 | --- | --- |
+| `BUILD_PROMPT.md` | The prompt given to Claude Code to build the service |
 | `app/policy.py` | Bulletin constants and clause texts |
 | `app/matching.py` | Flight filtering, whole-party ranking, split allocation (deterministic) |
 | `app/fares.py` | Fare treatment and the waiver documentation line (deterministic) |
@@ -77,6 +78,12 @@ uv run uvicorn app.main:app --reload
 ```
 
 Interactive docs: http://127.0.0.1:8000/docs
+
+## Check the setup
+
+```bash
+uv run python -m scripts.check_setup   # queries both Supabase tables and checks the OpenRouter key
+```
 
 ## Test
 
