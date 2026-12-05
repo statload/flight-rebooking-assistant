@@ -97,6 +97,11 @@ one suggestion, its `suggestion_status` and a Confirm button. Opening a booking 
 screen, the target flight, its departure, `open_seats_total`, `open_seats_adjacent_max`, whether
 `waiver_eligible` is true, and the reason the model gave.
 
+The family of four (BKG-10050) after Confirm, labelled `split_party_confirm`, run against the live
+Supabase project and OpenRouter:
+
+![BKG-10050 confirmed as split_party_confirm](docs/split-party-confirmed.png)
+
 Start the service and the page in two terminals:
 
 ```bash
