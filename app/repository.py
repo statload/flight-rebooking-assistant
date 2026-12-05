@@ -1,4 +1,6 @@
-"""Read access to the two Supabase tables."""
+"""Supabase access: the two supplied tables and the agents' recorded confirmations."""
+
+import logging
 
 from app.config import Settings
 from app.models import Booking, Flight
@@ -6,6 +8,8 @@ from app.models import Booking, Flight
 BOOKINGS_TABLE = "cancelled_bookings"
 FLIGHTS_TABLE = "flight_seat_availability"
 CONFIRMATIONS_TABLE = "rebooking_confirmations"
+
+log = logging.getLogger(__name__)
 
 
 class DependencyUnavailable(Exception):
@@ -31,7 +35,9 @@ class SupabaseRepository:
         try:
             return query.execute().data
         except Exception as exc:  # network, auth, missing table...
-            raise DependencyUnavailable(f"Supabase query failed: {type(exc).__name__}: {exc}") from exc
+            # The driver's message can name the project and the query; it stays in the log.
+            log.exception("Supabase query failed")
+            raise DependencyUnavailable("Supabase query failed. See the service log.") from exc
 
     def ping(self) -> None:
         self._rows(self._client.table(BOOKINGS_TABLE).select("booking_id").limit(1))
@@ -65,6 +71,14 @@ class SupabaseRepository:
     def is_confirmed(self, booking_id: str) -> bool:
         query = self._client.table(CONFIRMATIONS_TABLE).select("booking_id").eq("booking_id", booking_id)
         return bool(self._rows(query))
+
+    def confirmations(self) -> list[dict]:
+        """Recorded confirmations, newest first, each with the suggestion as the agent saw it."""
+        return self._rows(
+            self._client.table(CONFIRMATIONS_TABLE)
+            .select("booking_id, confirmed_at, suggestion_status, suggestion")
+            .order("confirmed_at", desc=True)
+        )
 
     def record_confirmation(self, booking_id: str, suggestion_status: str, suggestion: dict) -> None:
         self._rows(

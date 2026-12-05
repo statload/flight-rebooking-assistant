@@ -1,8 +1,9 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
+from app import security
 from app.csv_loader import parse_bookings, parse_flights
 from app.models import Booking, Flight, SuggestionRequest
 from app.service import build_suggestion
@@ -14,28 +15,44 @@ FLIGHTS = parse_flights(DATA / "flight_seat_availability.csv").rows
 # A moment inside the waiver window, before the first flight in the data.
 AS_OF = datetime(2026, 11, 18, 5, 0)
 
+# The service answers only for its configured host names; the test client must use one.
+BASE_URL = "http://127.0.0.1"
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    security.limiter.reset()
+
 
 class CsvRepository:
     """The supplied CSVs behind the same interface as SupabaseRepository."""
 
     def __init__(self):
-        self.confirmations: dict[str, dict] = {}
+        self.recorded: dict[str, dict] = {}
 
     def ping(self) -> None:
         pass
 
     def waiting_bookings(self) -> list[Booking]:
-        waiting = [b for b in BOOKINGS.values() if b.booking_id not in self.confirmations]
+        waiting = [b for b in BOOKINGS.values() if b.booking_id not in self.recorded]
         return sorted(waiting, key=lambda b: b.cancellation_time, reverse=True)
 
     def all_flights(self) -> list[Flight]:
         return list(FLIGHTS)
 
     def is_confirmed(self, booking_id: str) -> bool:
-        return booking_id in self.confirmations
+        return booking_id in self.recorded
 
     def record_confirmation(self, booking_id: str, suggestion_status: str, suggestion: dict) -> None:
-        self.confirmations[booking_id] = {"suggestion_status": suggestion_status, "suggestion": suggestion}
+        self.recorded[booking_id] = {
+            "booking_id": booking_id,
+            "confirmed_at": datetime.now(UTC).isoformat(),
+            "suggestion_status": suggestion_status,
+            "suggestion": suggestion,
+        }
+
+    def confirmations(self) -> list[dict]:
+        return sorted(self.recorded.values(), key=lambda row: row["confirmed_at"], reverse=True)
 
     def get_booking(self, booking_id: str) -> Booking | None:
         return BOOKINGS.get(booking_id)

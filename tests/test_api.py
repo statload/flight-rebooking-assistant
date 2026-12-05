@@ -6,14 +6,14 @@ from app.config import Settings
 from app.csv_loader import parse_bookings, parse_flights
 from app.repository import DependencyUnavailable
 from scripts.import_data import payload
-from tests.conftest import DATA, CsvRepository
+from tests.conftest import BASE_URL, DATA, CsvRepository
 
 
 @pytest.fixture
 def client():
     main.app.dependency_overrides[main.repository_or_error] = CsvRepository
     main.app.dependency_overrides[main._settings] = lambda: Settings("", "", "", "test/model", 5)
-    yield TestClient(main.app)
+    yield TestClient(main.app, base_url=BASE_URL)
     main.app.dependency_overrides.clear()
 
 
@@ -87,7 +87,10 @@ def test_no_endpoint_can_book_charge_or_notify():
         ("POST", "/rebooking-suggestions"),
         ("GET", "/waiting-bookings"),
         ("GET", "/waiting-bookings/{booking_id}"),
+        ("GET", "/waiting-bookings/{booking_id}/reason"),
+        ("GET", "/waiting-bookings/{booking_id}/together-flights"),
         ("POST", "/waiting-bookings/{booking_id}/confirm"),  # records the agent's decision only
+        ("GET", "/confirmations"),
     }
 
 

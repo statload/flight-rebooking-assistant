@@ -16,7 +16,9 @@ from app.policy import DOCUMENTATION_PREFIX
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 MAX_TEXT_LENGTH = 2000
-MAX_OUTPUT_TOKENS = 1500
+# OpenRouter reserves credit for the whole cap before the call, so a generous cap can be refused
+# on a low balance. The four texts together run to about 500 tokens.
+MAX_OUTPUT_TOKENS = 800
 
 SYSTEM_PROMPT = """You write short agent-facing text for an airline rebooking desk.
 You are given a validated result as JSON. It is final: do not change eligibility, routing, flights,

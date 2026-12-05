@@ -43,6 +43,19 @@ def build_suggestion(
     return response
 
 
+def flights_seating_party_together(booking: Booking, flights: list[Flight], as_of: datetime) -> list[Flight]:
+    """Every flight that passes the rules and has the whole party side by side, earliest first.
+    Shown beside a split suggestion so the agent can offer one flight before offering the split."""
+    return sorted(
+        (
+            f
+            for f in flights
+            if not matching.flight_violations(booking, f, as_of) and f.open_seats_adjacent_max >= booking.party_size
+        ),
+        key=lambda f: f.departure_datetime,
+    )
+
+
 def _build(
     booking: Booking, flights: list[Flight], request: SuggestionRequest, as_of: datetime, single: bool
 ) -> SuggestionResponse:

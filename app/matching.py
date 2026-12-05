@@ -73,6 +73,33 @@ def protected_group(passengers: list[Passenger]) -> list[Passenger] | None:
     return children + elderly + adults[:1]
 
 
+def allocation_problems(flights: list[tuple[str, int, list[Passenger]]]) -> list[str]:
+    """Why an agent's allocation of named travelers to a split cannot be recorded.
+    `flights` is (flight_no, seats proposed, travelers placed) per flight. Empty = acceptable."""
+    problems = []
+    everyone = [p for _, _, travelers in flights for p in travelers]
+    for flight_no, seats, travelers in flights:
+        if len(travelers) != seats:
+            problems.append(f"{flight_no} has {seats} proposed place(s) but {len(travelers)} traveler(s).")
+    if len({p.name.strip().lower() for p in everyone}) != len(everyone):
+        problems.append("Traveler names must be unique so each one can be named on a flight.")
+    group = protected_group(everyone)
+    if group is None:
+        problems.append("The party has a child and no responsible adult. A child is never assigned alone.")
+    elif group:
+        protected = [p for p in everyone if p.type in ("child", "elderly")]
+        together = [
+            flight_no
+            for flight_no, _, travelers in flights
+            if all(any(p is t for t in travelers) for p in protected) and any(t.type == "adult" for t in travelers)
+        ]
+        if not together:
+            problems.append(
+                "Children, and any elderly traveler with them, must be on one flight with a responsible adult."
+            )
+    return problems
+
+
 def split_proposal(
     usable: list[Flight],
     party_size: int,

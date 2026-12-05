@@ -208,6 +208,7 @@ class WaitingBooking(BaseModel):
     destination_airport: str
     earliest_acceptable_departure: datetime
     cancellation_time: datetime
+    onward_connection_flight_no: str | None = None
     suggestion_status: Literal["ready_to_confirm", "split_party_confirm", "no_option_found"]
     suggested_flights: list[WaitingFlight]
 
@@ -222,3 +223,49 @@ class Confirmation(BaseModel):
     suggestion_status: str
     flights: list[WaitingFlight]
     note: str = "Recorded the agent's decision only. The booking itself is made in Southwest's own systems."
+
+
+class ConfirmationRecord(BaseModel):
+    """One row of the confirmation log: what the agent confirmed, and when."""
+
+    booking_id: str
+    lead_passenger_name: str
+    party_size: int
+    origin_airport: str
+    destination_airport: str
+    suggestion_status: str
+    flights: list[WaitingFlight]
+    confirmed_at: datetime
+
+
+class ConfirmationLog(BaseModel):
+    confirmations: list[ConfirmationRecord]
+
+
+class TogetherFlight(BaseModel):
+    """A flight that passes every rule and has the whole party side by side."""
+
+    flight_no: str
+    departure_datetime: datetime
+    arrival_datetime: datetime
+    flight_status: str
+    open_seats_total: int
+    open_seats_adjacent_max: int
+
+
+class TogetherFlights(BaseModel):
+    booking_id: str
+    party_size: int
+    flights: list[TogetherFlight]
+
+
+class FlightAllocation(BaseModel):
+    """The travelers the agent placed on one flight of a split, agreed with the family."""
+
+    flight_no: str = Field(pattern=r"^WN\d{1,5}$")
+    travelers: list[Passenger] = Field(min_length=1, max_length=20)
+
+
+class ConfirmRequest(BaseModel):
+    # Optional: who travels on which flight. Recorded with the confirmation.
+    allocations: list[FlightAllocation] | None = Field(default=None, max_length=5)
