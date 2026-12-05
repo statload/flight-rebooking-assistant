@@ -1,5 +1,7 @@
 # Denver Storm Rebooking Assistant
 
+![The rebooking queue with a split-party booking selected](docs/rebooking-queue.png)
+
 A small suggestion service for contact-center agents rebooking customers after the Denver snowstorm.
 Given a booking ID it returns validated flight options, the fare treatment, the bulletin clauses behind
 them, and what the agent still has to verify.
@@ -8,6 +10,7 @@ them, and what the agent still has to verify.
 proposes, the agent asks the customer, and the customer must accept before anything changes.
 
 - Python 3.12+, FastAPI
+- React 19, TypeScript and Vite for the agent page
 - Supabase (Postgres) holds the two supplied datasets
 - OpenRouter writes the agent-facing wording, after the options have been validated in Python
 
@@ -30,13 +33,17 @@ A copy is in [docs/denver_storm_rebooking_readout.md](docs/denver_storm_rebookin
 | `app/service.py` | Routing, missing information, required confirmations |
 | `app/explain.py` | OpenRouter call, validation of its output, fallback text |
 | `app/repository.py` | Supabase reads |
+| `app/security.py` | Rate limits, response headers, booking ID format |
 | `app/main.py` | FastAPI endpoints |
 | `supabase/migrations/` | Table definitions |
 | `scripts/import_data.py` | Repeatable CSV import |
 | `data/` | The two supplied CSVs, under the file names the spec uses |
-| `web/` | Agent rebooking page (React 19, TypeScript, Vite) |
+| `web/src/styles/tokens.css` | Design tokens: the palette from the Figma file, and the roles components read |
+| `web/src/components/` | Shared interface parts (button, badge, fields, header) |
+| `web/src/features/` | One folder per screen: `queue`, `review`, `log`, and the `booking` logic they share |
+| `web/src/api/`, `web/src/lib/` | Service client and types; formatting, routing |
 | `handoff_acceptance_criteria.md` | What the page must do to be accepted |
-| `tests/` | 79 tests, run against the supplied data |
+| `tests/` | 90 service tests, run against the supplied data. The page has 18 more beside the code they cover (`*.test.ts`) |
 
 ## Install
 
@@ -58,6 +65,9 @@ cp .env.example .env
 | `OPENROUTER_MODEL` | Optional, default `anthropic/claude-sonnet-5.5` |
 | `OPENROUTER_TIMEOUT_SECONDS` | Optional, default `30` |
 | `REBOOKING_AS_OF` | Optional request time, e.g. `2026-11-18T05:00:00`. Empty uses the real clock. See *Agent rebooking page*. |
+| `ALLOWED_HOSTS` | Optional, default `127.0.0.1,localhost`. Host names the service answers for. |
+| `RATE_LIMIT_PER_MINUTE` | Optional, default `120`. Requests per client per minute, all endpoints. |
+| `MODEL_RATE_LIMIT_PER_MINUTE` | Optional, default `20`. The same, for endpoints that call the model or write. |
 
 `.env` is git-ignored. Without the OpenRouter key the service still works and returns the fallback
 explanation. Without Supabase the suggestion endpoint returns `503`.
@@ -96,16 +106,29 @@ uv run python -m scripts.check_setup   # queries both Supabase tables and checks
 
 ## Agent rebooking page
 
-One screen for agents, built against [handoff_acceptance_criteria.md](handoff_acceptance_criteria.md).
-It lists every cancelled booking still waiting (newest `cancellation_time` first), each with exactly
-one suggestion, its `suggestion_status` and a Confirm button. Opening a booking shows, on the same
-screen, the target flight, its departure, `open_seats_total`, `open_seats_adjacent_max`, whether
-`waiver_eligible` is true, and the reason the model gave.
+Built to the Figma design *Denver Rebooking* (1440 × 1000 frames), from the decoded `.fig` file:
+positions, sizes, colours and type are the file's own values. The queue lists every cancelled booking
+still waiting (newest `cancellation_time` first), each with exactly one suggestion, its
+`suggestion_status` and a Confirm button. Selecting a booking shows, on the same screen, the target
+flight, its departure, `open_seats_total`, `open_seats_adjacent_max`, the waiver status and the reason
+the model gave. Review booking opens the same suggestion with a checklist.
 
-The family of four (BKG-10050) after Confirm, labelled `split_party_confirm`, run against the live
-Supabase project and OpenRouter:
+| Screen | Path | What it is for |
+| --- | --- | --- |
+| Rebooking queue | `/` | The waiting list with search and filters, and the selected booking beside it (`/?booking=BKG-10039` links to a selection). |
+| Booking review | `/bookings/{booking_id}` | The suggestion, the fare treatment, the model's reason and a checklist. Record confirmation stays disabled until every check and the passenger's acceptance are ticked. A split party gets its own layout, and *Find a flight together* looks up flights that seat everyone side by side. |
+| Confirmation log | `/confirmations` | What agents have recorded, newest first. |
 
-![BKG-10050 confirmed as split_party_confirm](docs/split-party-confirmed.png)
+The family of four (BKG-10050) after Confirm, labelled `split_party_confirm`, read back from
+`rebooking_confirmations` in the live Supabase project:
+
+![BKG-10050 confirmed as split_party_confirm](docs/confirmation-log.png)
+
+A booking in review, and a split party in review:
+
+![Booking review for BKG-10039](docs/booking-review.png)
+
+![Split-party review for BKG-10066](docs/split-party-review.png)
 
 Start the service and the page in two terminals:
 
@@ -119,8 +142,56 @@ The page calls only the rebooking service (`/api` is proxied to it). It needs no
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /waiting-bookings` | The waiting list with one suggestion and status per booking |
-| `GET /waiting-bookings/{booking_id}` | The opened booking, with the model's reason |
-| `POST /waiting-bookings/{booking_id}/confirm` | Records the agent's decision in `rebooking_confirmations`; the booking leaves the list. Nothing is booked. |
+| `GET /waiting-bookings/{booking_id}` | The opened booking: flights, seats, fare treatment. Rules only, so it answers at once |
+| `GET /waiting-bookings/{booking_id}/reason` | The model's reason for that suggestion |
+| `GET /waiting-bookings/{booking_id}/together-flights` | Flights that pass the rules and have the whole party side by side |
+| `POST /waiting-bookings/{booking_id}/confirm` | Records the agent's decision in `rebooking_confirmations`; the booking leaves the list. Nothing is booked. An optional `allocations` body names the travelers on each flight of a split; it is refused with `422` unless every proposed place is filled and the children travel together with an adult. |
+| `GET /confirmations` | The recorded decisions |
+
+Opening a booking used to wait 10 to 18 seconds for the model before showing anything. The flights,
+seats and waiver status now come from the rules in about 0.2 seconds, and the reason is requested
+separately and fills in when the model answers (about 5 seconds the first time, then cached). A reason
+that fell back to the standard text is not cached, so the model is asked again next time.
+
+### Design tokens
+
+`web/src/styles/tokens.css` has two layers. The palette holds the 13 colours of the Figma collection
+*Rebooking · Interface* under the names used there. Roles (`--color-text-muted`, `--color-accent`,
+`--color-caution-soft`, the type, space and radius scales) say what a value is for. Components read
+roles only. The values not in that collection are marked as such: the checkbox and button colours
+from the file's component library, the red used for failed requests (the design has no error state),
+and the pressed shade of the accent.
+
+Where the page differs from the Figma file:
+
+- **No Storm waiver screen.** The design has one. The acceptance criteria do not ask for it, so it was
+  left out.
+- **Traveler assignment.** The design draws each place of a split as "Not assigned". On the page each
+  place takes a name and a type (adult, child, elderly). Record confirmation stays disabled until
+  every place is filled and the allocation follows the split rules: children on one flight with a
+  responsible adult, and an elderly traveler with them. The service checks the same rules again and
+  stores the allocation with the confirmation.
+
+- **Confirmation log.** The design has an Agent column and says "during this session". The service
+  has no sign-in and the log is read from `rebooking_confirmations`, so the column shows the recorded
+  `suggestion_status` and the log lists every recorded decision.
+- **Rows come from the data.** The frames are drawn with ten sample rows; the page shows the queue as
+  the service returns it, ten to a page.
+- **States the design does not draw** (loading, a failed request, `no_option_found`, a recorded
+  confirmation, a booking outside the waiver) reuse the same components and tokens.
+
+Three things are added to the design because the acceptance criteria require them. Nothing in the
+design moves to make room:
+
+- **`suggestion_status` on each row**, in small type under the design's review state ("Ready to
+  review", "Split review", "Connection check").
+- **A Confirm button on each row**, beside the suggested flight, in that column's free space. The
+  design confirms only from the review screen; both paths record the same decision.
+- **"Why this option" in the inspector**, so the model's reason is on the same screen as the list. The
+  design shows it on the review screen only.
+
+The Southwest wordmark in the header is taken from the design file. This repository is a case study
+and is not affiliated with Southwest Airlines.
 
 ### Claude Code instruction for the page
 
@@ -159,11 +230,33 @@ reason. To work the storm queue as it stood, set `REBOOKING_AS_OF` to a time ins
 ## Test
 
 ```bash
-uv run pytest
+uv run pytest                 # service
+cd web && npm test            # page logic: filters, checklist, formatting, routes
+cd web && npm run build       # type-check and production build
 ```
 
 The tests need no credentials: they run the real rules against the supplied CSVs and a stubbed
 OpenRouter transport.
+
+## Security
+
+The service holds a Supabase service-role key and an OpenRouter key, and is meant to run on the
+agent's machine beside the page.
+
+| Measure | Where |
+| --- | --- |
+| Keys stay server-side. The page has none and reaches the service through the dev proxy, so no CORS is opened. | `web/vite.config.ts` |
+| Rate limits per client: 120 requests a minute overall, 20 a minute for endpoints that call the model or write. Over the limit returns `429` with `Retry-After`. | `app/security.py` |
+| Only configured host names are answered (`ALLOWED_HOSTS`), which blocks DNS rebinding against a local service. | `app/main.py` |
+| `booking_id` must match `BKG-` plus digits before any lookup. | `app/security.py` |
+| Responses carry `nosniff`, `X-Frame-Options: DENY`, `no-store` and a `default-src 'none'` policy. The interactive docs are exempt from the last, because Swagger UI loads from a CDN. | `app/security.py` |
+| Supabase errors are logged, not returned: the client sees "Supabase query failed", never the driver's message. | `app/repository.py` |
+| The model sees no names, booking IDs or free-text notes, and its output is validated before use. | `app/explain.py` |
+| The tables have RLS on with no policies, so the anon key reads nothing. | `supabase/migrations/` |
+
+Not covered: there is no sign-in, so anyone who can reach the port can read the queue and record a
+confirmation. The rate limiter is in memory and counts by client address, which is right for one
+process on one machine and wrong behind several workers or a proxy.
 
 ## API
 
@@ -371,9 +464,11 @@ Found while inspecting the supplied files. None was filled in by guessing.
 
 ## Verification status
 
-- Verified locally: 79 tests pass; the page type-checks and builds; the migration applies (twice) to a real PostgreSQL instance and
+- Verified locally: 90 service tests and 18 page tests pass; the page type-checks and builds; the migration applies (twice) to a real PostgreSQL instance and
   accepts the full import payload; the server starts and reports missing configuration correctly.
 - Verified live: import through the Supabase API (run twice), reads from the service, and OpenRouter
-  explanations passing validation. The page was run in Chrome against the live project: BKG-10050
+  explanations passing validation. The first page was run in Chrome against the live project: BKG-10050
   opened, Confirm recorded the decision in `rebooking_confirmations`, and the list went from 140 to 139.
+  The redesigned page was run the same way for every screen; no further confirmation was recorded
+  with it, so its Confirm path is covered by the service tests and the earlier live run.
 - Not done: the five timed itineraries. That is Rosalind's acceptance run.
