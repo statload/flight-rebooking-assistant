@@ -16,6 +16,7 @@ from app.policy import DOCUMENTATION_PREFIX
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 MAX_TEXT_LENGTH = 2000
+MAX_OUTPUT_TOKENS = 1500
 
 SYSTEM_PROMPT = """You write short agent-facing text for an airline rebooking desk.
 You are given a validated result as JSON. It is final: do not change eligibility, routing, flights,
@@ -112,6 +113,8 @@ def validate(raw: str, result: SuggestionResponse) -> dict:
     prose = "\n".join(texts)
 
     flights = {f.flight_no for o in result.options for f in o.flights}
+    if result.booking.onward_connection_flight_no:  # named in missing_information, never as an option
+        flights.add(result.booking.onward_connection_flight_no)
     mentioned = {m.replace(" ", "") for m in re.findall(r"\bWN ?\d+\b", prose)}
     if mentioned - flights:
         raise ValueError(f"mentions flights that are not approved: {sorted(mentioned - flights)}")
@@ -194,6 +197,7 @@ def explain(result: SuggestionResponse, settings: Settings, client: httpx.Client
             json={
                 "model": settings.openrouter_model,
                 "temperature": 0,
+                "max_tokens": MAX_OUTPUT_TOKENS,
                 "response_format": {"type": "json_object"},
                 "messages": [
                     {"role": "system", "content": SYSTEM_PROMPT},

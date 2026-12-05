@@ -102,3 +102,9 @@ def test_fallback_for_revenue_management_and_unresolved():
     late = suggest("BKG-10002", requested_destination_airport="HOU")
     explanation = explain(late, Settings("", "", "", "m", 5))
     assert "Revenue Management" in explanation.summary and explanation.option_explanations == {}
+
+
+def test_onward_connection_number_from_the_booking_may_be_mentioned():
+    result = suggest("BKG-10029")  # onward connection WN3115 is flagged for the agent
+    output = good_output(result) | {"summary": "Verify the onward connection WN3115 before confirming."}
+    assert validate(json.dumps(output), result)

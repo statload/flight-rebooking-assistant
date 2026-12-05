@@ -1,10 +1,13 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 REQUIRES_VERIFICATION = "requires verification"
+
+# Supabase returns numeric columns as JSON numbers (418.6); keep two decimals as in the CSV.
+Money = Annotated[Decimal, AfterValidator(lambda value: value.quantize(Decimal("0.01")))]
 
 
 # ---- source rows (one field per CSV column) ---------------------------------
@@ -20,7 +23,7 @@ class Booking(BaseModel):
     scheduled_departure: datetime
     cancellation_time: datetime
     fare_class: str
-    fare_paid_usd: Decimal
+    fare_paid_usd: Money
     waiver_eligible: bool
     onward_connection_flight_no: str | None = None
     has_checked_bags: bool
@@ -42,7 +45,7 @@ class Flight(BaseModel):
     open_seats_total: int
     open_seats_adjacent_max: int
     fare_class_open: str
-    base_fare_usd: Decimal
+    base_fare_usd: Money
     flight_status: str
     weather_risk_flag: bool
 

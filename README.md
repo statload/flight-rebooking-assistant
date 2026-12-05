@@ -28,7 +28,7 @@ decisions come from [REBOOKING_SPEC.md](REBOOKING_SPEC.md).
 | `supabase/migrations/` | Table definitions |
 | `scripts/import_data.py` | Repeatable CSV import |
 | `data/` | The two supplied CSVs, under the file names the spec uses |
-| `tests/` | 68 tests, run against the supplied data |
+| `tests/` | 69 tests, run against the supplied data |
 
 ## Install
 
@@ -275,7 +275,7 @@ Found while inspecting the supplied files. None was filled in by guessing.
 
 ## Verification status
 
-- Verified locally: 68 tests pass; the migration applies (twice) to a real PostgreSQL instance and
+- Verified locally: 69 tests pass; the migration applies (twice) to a real PostgreSQL instance and
   accepts the full import payload; the server starts and reports missing configuration correctly.
-- Not yet verified: the live Supabase project (import through the Supabase API, reads from the
-  service) and a live OpenRouter call. Both need credentials.
+- Verified live: import through the Supabase API (run twice), reads from the service, and OpenRouter
+  explanations passing validation.
