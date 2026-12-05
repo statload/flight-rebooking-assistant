@@ -1,0 +1,281 @@
+# Denver Storm Rebooking Assistant
+
+A small suggestion service for contact-center agents rebooking customers after the Denver snowstorm.
+Given a booking ID it returns validated flight options, the fare treatment, the bulletin clauses behind
+them, and what the agent still has to verify.
+
+**It only suggests.** It never books, charges, holds seats or sends notifications. The assistant
+proposes, the agent asks the customer, and the customer must accept before anything changes.
+
+- Python 3.12+, FastAPI
+- Supabase (Postgres) holds the two supplied datasets
+- OpenRouter writes the agent-facing wording, after the options have been validated in Python
+
+Policy comes from the *Storm Travel Waiver Fare Rules Bulletin (Denver, November 2026)*; product
+decisions come from [REBOOKING_SPEC.md](REBOOKING_SPEC.md).
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `app/policy.py` | Bulletin constants and clause texts |
+| `app/matching.py` | Flight filtering, whole-party ranking, split allocation (deterministic) |
+| `app/fares.py` | Fare treatment and the waiver documentation line (deterministic) |
+| `app/service.py` | Routing, missing information, required confirmations |
+| `app/explain.py` | OpenRouter call, validation of its output, fallback text |
+| `app/repository.py` | Supabase reads |
+| `app/main.py` | FastAPI endpoints |
+| `supabase/migrations/` | Table definitions |
+| `scripts/import_data.py` | Repeatable CSV import |
+| `data/` | The two supplied CSVs, under the file names the spec uses |
+| `tests/` | 68 tests, run against the supplied data |
+
+## Install
+
+```bash
+uv sync            # creates .venv with runtime and test dependencies
+```
+
+## Configure
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Value |
+| --- | --- |
+| `SUPABASE_URL` | Project URL, `https://<project-ref>.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side key (service role / secret key). The tables have RLS on with no policies, so the anon key cannot read them. |
+| `OPENROUTER_API_KEY` | Key from openrouter.ai |
+| `OPENROUTER_MODEL` | Optional, default `anthropic/claude-sonnet-5.5` |
+| `OPENROUTER_TIMEOUT_SECONDS` | Optional, default `30` |
+
+`.env` is git-ignored. Without the OpenRouter key the service still works and returns the fallback
+explanation. Without Supabase the suggestion endpoint returns `503`.
+
+## Database and import
+
+1. Apply `supabase/migrations/20261205000000_create_rebooking_tables.sql`: paste it into the Supabase
+   SQL editor, or run `supabase db push` if you use the Supabase CLI with a linked project.
+2. Load the data:
+
+```bash
+uv run python -m scripts.import_data            # upsert both CSVs
+uv run python -m scripts.import_data --dry-run  # parse and report only
+```
+
+The import can be run again at any time: rows are upserted on `booking_id` / `flight_no`, and rows
+that are no longer in the CSV are removed. Columns keep the CSV names; `waiver_eligible` is stored
+exactly as supplied; `source_row` keeps every original value as text. Rows that do not parse are
+reported and skipped, never repaired. With the supplied files it reports 140 bookings, 153 flights
+and one rejected flight row (see *Data issues*).
+
+## Run
+
+```bash
+uv run uvicorn app.main:app --reload
+```
+
+Interactive docs: http://127.0.0.1:8000/docs
+
+## Test
+
+```bash
+uv run pytest
+```
+
+The tests need no credentials: they run the real rules against the supplied CSVs and a stubbed
+OpenRouter transport.
+
+## API
+
+### `GET /health`
+
+```json
+{"status": "ok", "supabase": {"status": "ok"},
+ "openrouter": {"status": "configured", "model": "anthropic/claude-sonnet-5.5", "note": "not called by the health check"}}
+```
+
+`status` is `degraded` when Supabase is not configured or the test query fails.
+
+### `POST /rebooking-suggestions`
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `booking_id` | yes | e.g. `BKG-10018` |
+| `as_of` | no | When the request is made. Defaults to now. **The waiver stopped accepting requests after 23 November 2026, so without `as_of` every eligible booking is now routed to Revenue Management.** Pass a November date to see proposals. |
+| `passengers` | no | `[{"name": "...", "type": "adult" \| "child" \| "elderly"}]`, one per traveler. The data has no passenger rows, so the agent supplies them to get a named allocation. |
+| `original_confirmation_number` | no | Used in the documentation line. The data has no such column. |
+| `requested_origin_airport`, `requested_destination_airport` | no | Only when the customer asks for different airports. |
+| `requested_departure_date` | no | Only when the customer asks for a specific day. |
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/rebooking-suggestions \
+  -H 'content-type: application/json' \
+  -d '{
+    "booking_id": "BKG-10018",
+    "as_of": "2026-11-18T05:00:00",
+    "passengers": [
+      {"name": "Adult A", "type": "adult"}, {"name": "Adult B", "type": "adult"},
+      {"name": "Child A", "type": "child"}, {"name": "Child B", "type": "child"}
+    ]
+  }'
+```
+
+Response, shortened (options 1 and 2 are whole-party flights WN1092 and WN1147; option 3 is the split):
+
+```json
+{
+  "booking": {"booking_id": "BKG-10018", "party_size": 4, "origin_airport": "DEN",
+              "destination_airport": "MCO", "fare_class": "Wanna Get Away",
+              "fare_paid_usd": "1184.40", "waiver_eligible": true,
+              "earliest_acceptable_departure": "2026-11-18T07:00:00",
+              "agent_note": "Two children in party of 4."},
+  "status": "proposals_ready",
+  "route_to": "agent",
+  "options": [
+    {
+      "option_id": "OPT-3", "rank": 3, "type": "split",
+      "flights": [
+        {"flight_no": "WN1027", "departure_datetime": "2026-11-18T17:45:00", "flight_status": "delayed",
+         "weather_risk_flag": true, "open_seats_total": 3, "open_seats_adjacent_max": 1,
+         "seats_proposed": 3,
+         "travelers": [{"name": "Child A", "type": "child"}, {"name": "Child B", "type": "child"},
+                       {"name": "Adult A", "type": "adult"}],
+         "waiver_documentation_line": "STORM WAIVER DEN NOV26 BKG-10018"},
+        {"flight_no": "WN1052", "departure_datetime": "2026-11-19T09:00:00", "flight_status": "delayed",
+         "open_seats_total": 2, "seats_proposed": 1,
+         "travelers": [{"name": "Adult B", "type": "adult"}],
+         "waiver_documentation_line": "STORM WAIVER DEN NOV26 BKG-10018"}
+      ],
+      "allocation_status": "allocated",
+      "seating": {"status": "requires_agent_verification",
+                  "note": "No seat map in the data, so same-row seating is not confirmed. ..."},
+      "fare_treatment": {"basis": "storm_waiver", "clauses": ["3.1", "3.2", "3.3", "3.4", "3.5", "3.6"],
+                         "original_fare_paid_usd": "1184.40", "fare_difference_collected_usd": "0.00",
+                         "fare_difference_refunded_usd": "0.00", "change_fee_usd": "0.00",
+                         "same_day_change_charge_usd": "0.00"},
+      "warnings": ["WN1027 is delayed (still usable under 2.3).", "...",
+                   "Split party: needs the family's acceptance before any change."]
+    }
+  ],
+  "escalation_reasons": [],
+  "missing_information": [
+    "Seat map: the data has seat counts only, so same-row seating must be verified by the agent.",
+    "Original confirmation number: the data has no such column. The documentation line is drafted with booking_id BKG-10018; confirm it is the original confirmation number or supply it."
+  ],
+  "required_confirmations": [
+    "Recheck live availability for every proposed flight: suggestions do not hold or reserve seats.",
+    "...",
+    "Ask the customer or family to accept the itinerary and any split. Only after acceptance may the agent approve booking, notification and documentation."
+  ],
+  "bulletin_clauses": [{"clause": "1.3", "text": "A booking qualifies only when ..."}],
+  "excluded_flights": [{"flight_no": "WN1012", "open_seats_total": 0, "reasons": ["no open seats"]}],
+  "explanation": {"source": "fallback", "fallback_reason": "OPENROUTER_API_KEY is not configured",
+                  "summary": "3 validated option(s) for a party of 4 on DEN-MCO (storm waiver applies). ...",
+                  "option_explanations": {"OPT-3": "Split: WN1027 departing 18 Nov 17:45 (delayed), 3 seat(s); ..."},
+                  "booking_note": "Draft - ...\nRecord on each rebooked flight: STORM WAIVER DEN NOV26 BKG-10018",
+                  "customer_notification_draft": "Draft - not sent. ..."},
+  "disclaimer": "Suggestions only. Nothing has been booked, charged, held or sent. ..."
+}
+```
+
+A booking outside the waiver (`{"booking_id": "BKG-10029", "as_of": "2026-11-18T05:00:00"}`) is
+still routed to the agent, with the original fare rules:
+
+```json
+{
+  "status": "proposals_ready", "route_to": "agent",
+  "options": [{
+    "flights": [{"flight_no": "WN1022", "fare_class_open": "Wanna Get Away", "base_fare_usd": "169.00", "seats_proposed": 2}],
+    "fare_treatment": {
+      "basis": "original_fare_class_rules", "clauses": ["4.1", "4.2", "4.4"],
+      "original_fare_paid_usd": "312.40",
+      "fare_difference_rule": "Collected if the open fare on the new flight is higher",
+      "refund_rule": "Per standard fare rules",
+      "indicative_open_fare_total_usd": "338.00",
+      "indicative_additional_fare_usd": "25.60",
+      "additional_fare_status": "requires verification",
+      "requires_verification": ["Additional fare: the figure is indicative. ...", "..."]
+    }
+  }]
+}
+```
+
+Other outcomes:
+
+| Case | Result |
+| --- | --- |
+| Out-of-scope request (alternate airports; for eligible bookings also a request after 23 Nov or a departure outside 18-23 Nov) | `200`, `status: revenue_management_review`, no options, reasons in `escalation_reasons` |
+| No valid flight or split | `200`, `status: unresolved`, `route_to: agent`, reasons in `unresolved_reasons` |
+| Unknown booking ID | `404` |
+| `passengers` does not match `party_size` | `422` |
+| Supabase not configured or unreachable | `503` with the reason |
+| OpenRouter down, unconfigured or returns unsupported text | `200` with validated options and `explanation.source: fallback` |
+
+## How this follows REBOOKING_SPEC.md
+
+| Spec | Implementation |
+| --- | --- |
+| Assistant proposes, agent approves | Two read-only endpoints. Every response lists `required_confirmations`, ending with the family's acceptance. |
+| `waiver_eligible` is final (1.3-1.4) | The flag is imported as-is and only ever read. A `false` flag switches the fare branch; it never rejects or escalates. |
+| Same airport pair, at or after `earliest_acceptable_departure`, enough seats, `scheduled`/`delayed` only | `matching.flight_violations` runs on every flight on the route; only flights for the booking's own airport pair are read. Rejected flights are listed with reasons in `excluded_flights`. |
+| Checks apply to every proposed flight | Split flights come from the same filtered list; a test asserts every flight of every option for all 140 bookings. |
+| Ranking: same flight and same row, then earliest | Whole-party flights first (those whose `open_seats_adjacent_max` covers the party ahead of the rest), each tier by departure. A split is added only when it leaves before the first whole-party flight. |
+| Never infer adjacency | Seating is always `requires_agent_verification` for parties of two or more: there is no seat map. |
+| Split rules | All children travel on one flight with a responsible adult; an elderly traveler travelling with a child stays in that group; a child is never placed without an adult. If no combination works the result is `unresolved`. |
+| Name every traveler; never invent ages | Names and types are used only when the agent supplies them. Otherwise the split shows seat counts and asks for the details. `agent_note` is shown, never parsed. |
+| Routing to Revenue Management (2.5, 4.3) | Alternate airports, requests after 23 Nov, departures outside 18-23 Nov. No options are produced for these. |
+| Eligible fares (3.1-3.6) | `fare_paid_usd` carried over, zero difference either way, zero change charges, original benefits kept, same treatment and the documentation line on each split flight. |
+| Not eligible (4) | The 4.1 rule for the original fare class, an indicative additional fare marked `requires verification`, no documentation line. |
+| Loyalty tier (4.2) | Not an input to the fare code; a test confirms it changes nothing. |
+| No invented inventory, prices, connections | Seats proposed never exceed `open_seats_total` and a flight appears once per option. Onward connections, refunds and change charges are returned as items to verify. |
+| Draft notes and notifications | Written by the model (or the fallback) and labelled as drafts. Nothing is sent. |
+
+### Language model boundaries
+
+The model receives only the validated result: route, party size, fare class, the approved flights and
+the fare summary. It does not receive names, the booking ID, loyalty tier or the free-text agent note;
+travelers appear as `Traveler 1 (adult)`. Its reply is rejected, and the fallback used, if it is not
+valid JSON, changes `waiver_eligible` or `status`, omits or adds an option, mentions a flight number
+that is not an approved option, mentions a dollar amount that is not in the deterministic result, or
+writes the waiver documentation line itself (the code adds that line).
+
+## Data issues, conflicts and assumptions
+
+Found while inspecting the supplied files. None was filled in by guessing.
+
+1. **The availability file is cut off.** It ends mid-row at line 155 (`WN1154,LAS,DEN,2026`). That row is
+   rejected. The 153 complete rows cover 18-21 November only, so there is no inventory for 22-23
+   November although the window runs to the 23rd.
+2. **File names.** The spec and bulletin name `cancelled_bookings_denver_storm.csv` and
+   `flight_seat_availability.csv`; the files supplied were named differently. They are stored in
+   `data/` under the spec's names, contents unchanged.
+3. **No confirmation number.** The bulletin's documentation line needs the original confirmation
+   number; the bookings file has only `booking_id`. The line is drafted with `booking_id`, flagged in
+   `missing_information`, and replaced when the agent passes `original_confirmation_number`.
+4. **No passenger rows and no seat map.** Only the lead name, party size and a free-text note exist.
+   `open_seats_adjacent_max` is a count, not a seat map.
+5. **Fare data for non-covered bookings.** The bulletin speaks of "the open fare on the new flight" and
+   "standard fare rules". The data has `base_fare_usd` (unit not stated) and no standard fare rules.
+   The additional fare shown assumes `base_fare_usd` is per passenger and `fare_paid_usd` is the party
+   total; it is labelled indicative and `requires verification`. Refunds and change charges are not
+   calculated.
+6. **Window for non-covered bookings.** The spec lists the 18-23 November window and the 23 November
+   request cut-off without saying which bookings they bind. The bulletin puts both in the waiver
+   section and says non-covered bookings must meet 2.2-2.4 (4.3). The bulletin is followed: the window
+   and cut-off apply to eligible bookings only. Please confirm.
+7. **No time zones.** All datetimes are compared as written. `as_of` is treated the same way.
+8. **Onward connections.** `onward_connection_flight_no` values are not in the availability file, so
+   connections are flagged for the agent, not checked.
+9. **Infants.** `travels_with_infant` does not say whether the infant is counted in `party_size`.
+10. **Elderly travelers.** The spec covers one child with an elderly traveler. The same grouping is
+    applied when there are several children. With no children there is no rule, so none is applied.
+11. **Seat holds.** The readout recommends seat holds; the spec says not to promise them. None are made.
+
+## Verification status
+
+- Verified locally: 68 tests pass; the migration applies (twice) to a real PostgreSQL instance and
+  accepts the full import payload; the server starts and reports missing configuration correctly.
+- Not yet verified: the live Supabase project (import through the Supabase API, reads from the
+  service) and a live OpenRouter call. Both need credentials.
