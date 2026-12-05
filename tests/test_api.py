@@ -85,6 +85,9 @@ def test_no_endpoint_can_book_charge_or_notify():
     assert {(m, p) for m, p in routes if not p.startswith(("/docs", "/openapi", "/redoc"))} == {
         ("GET", "/health"),
         ("POST", "/rebooking-suggestions"),
+        ("GET", "/waiting-bookings"),
+        ("GET", "/waiting-bookings/{booking_id}"),
+        ("POST", "/waiting-bookings/{booking_id}/confirm"),  # records the agent's decision only
     }
 
 

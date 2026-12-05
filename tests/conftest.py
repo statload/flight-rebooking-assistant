@@ -18,8 +18,24 @@ AS_OF = datetime(2026, 11, 18, 5, 0)
 class CsvRepository:
     """The supplied CSVs behind the same interface as SupabaseRepository."""
 
+    def __init__(self):
+        self.confirmations: dict[str, dict] = {}
+
     def ping(self) -> None:
         pass
+
+    def waiting_bookings(self) -> list[Booking]:
+        waiting = [b for b in BOOKINGS.values() if b.booking_id not in self.confirmations]
+        return sorted(waiting, key=lambda b: b.cancellation_time, reverse=True)
+
+    def all_flights(self) -> list[Flight]:
+        return list(FLIGHTS)
+
+    def is_confirmed(self, booking_id: str) -> bool:
+        return booking_id in self.confirmations
+
+    def record_confirmation(self, booking_id: str, suggestion_status: str, suggestion: dict) -> None:
+        self.confirmations[booking_id] = {"suggestion_status": suggestion_status, "suggestion": suggestion}
 
     def get_booking(self, booking_id: str) -> Booking | None:
         return BOOKINGS.get(booking_id)

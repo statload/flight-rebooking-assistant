@@ -5,6 +5,7 @@ from app.models import Booking, Flight
 
 BOOKINGS_TABLE = "cancelled_bookings"
 FLIGHTS_TABLE = "flight_seat_availability"
+CONFIRMATIONS_TABLE = "rebooking_confirmations"
 
 
 class DependencyUnavailable(Exception):
@@ -49,3 +50,25 @@ class SupabaseRepository:
             .order("departure_datetime")
         )
         return [Flight(**row) for row in rows]
+
+    # ---- agent page ----------------------------------------------------------
+
+    def waiting_bookings(self) -> list[Booking]:
+        """Bookings with no recorded confirmation, newest cancellation first."""
+        confirmed = {row["booking_id"] for row in self._rows(self._client.table(CONFIRMATIONS_TABLE).select("booking_id"))}
+        rows = self._rows(self._client.table(BOOKINGS_TABLE).select("*").order("cancellation_time", desc=True))
+        return [Booking(**row) for row in rows if row["booking_id"] not in confirmed]
+
+    def all_flights(self) -> list[Flight]:
+        return [Flight(**row) for row in self._rows(self._client.table(FLIGHTS_TABLE).select("*"))]
+
+    def is_confirmed(self, booking_id: str) -> bool:
+        query = self._client.table(CONFIRMATIONS_TABLE).select("booking_id").eq("booking_id", booking_id)
+        return bool(self._rows(query))
+
+    def record_confirmation(self, booking_id: str, suggestion_status: str, suggestion: dict) -> None:
+        self._rows(
+            self._client.table(CONFIRMATIONS_TABLE).insert(
+                {"booking_id": booking_id, "suggestion_status": suggestion_status, "suggestion": suggestion}
+            )
+        )

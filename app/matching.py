@@ -36,6 +36,7 @@ class Leg:
     flight: Flight
     seats: int
     travelers: list[Passenger] | None = None  # None = passenger details not supplied
+    includes_lead: bool = False
 
 
 @dataclass
@@ -137,3 +138,32 @@ def _allocate(combo, anchor, party_size, passengers, group) -> list[Leg]:
         if on_board:
             legs.append(Leg(flight, len(on_board), on_board))
     return sorted(legs, key=lambda leg: leg.flight.departure_datetime)
+
+
+def single_proposal(usable: list[Flight], party_size: int) -> Proposal | None:
+    """The one suggestion shown on the agent page (handoff acceptance criteria).
+
+    Best flight = the earliest usable flight with a seat for everyone. If the party can
+    sit side by side there (open_seats_adjacent_max), the whole party goes on it.
+    Otherwise the largest side-by-side group, including the lead passenger, goes on it
+    and the rest go on the next usable flight that has seats for them.
+    """
+    by_time = sorted(usable, key=lambda f: f.departure_datetime)
+    best = next((f for f in by_time if f.open_seats_total >= party_size), None)
+    if best is None:
+        # No flight takes everyone: fall back to the seat-count split.
+        split = split_proposal(usable, party_size, None)
+        if split:
+            split.legs[0].includes_lead = True
+        return split
+    together = max(1, min(best.open_seats_adjacent_max, party_size))
+    if together == party_size:
+        return Proposal("whole_party", [Leg(best, party_size, includes_lead=True)])
+    rest = party_size - together
+    other = next(
+        (f for f in by_time if f.departure_datetime > best.departure_datetime and f.open_seats_total >= rest),
+        None,
+    )
+    if other is None:  # nowhere valid for the rest: keep the party on one flight, seating unverified
+        return Proposal("whole_party", [Leg(best, party_size, includes_lead=True)])
+    return Proposal("split", [Leg(best, together, includes_lead=True), Leg(other, rest)])

@@ -56,6 +56,7 @@ def model_input(result: SuggestionResponse) -> dict:
                         "open_seats_total": f.open_seats_total,
                         "open_seats_adjacent_max": f.open_seats_adjacent_max,
                         "travelers": _labels(result, f.travelers),
+                        "includes_lead_passenger": f.includes_lead_passenger,
                     }
                     for f in o.flights
                 ],

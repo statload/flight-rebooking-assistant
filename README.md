@@ -29,7 +29,9 @@ decisions come from [REBOOKING_SPEC.md](REBOOKING_SPEC.md).
 | `supabase/migrations/` | Table definitions |
 | `scripts/import_data.py` | Repeatable CSV import |
 | `data/` | The two supplied CSVs, under the file names the spec uses |
-| `tests/` | 69 tests, run against the supplied data |
+| `web/` | Agent rebooking page (React 19, TypeScript, Vite) |
+| `handoff_acceptance_criteria.md` | What the page must do to be accepted |
+| `tests/` | 79 tests, run against the supplied data |
 
 ## Install
 
@@ -50,13 +52,15 @@ cp .env.example .env
 | `OPENROUTER_API_KEY` | Key from openrouter.ai |
 | `OPENROUTER_MODEL` | Optional, default `anthropic/claude-sonnet-5.5` |
 | `OPENROUTER_TIMEOUT_SECONDS` | Optional, default `30` |
+| `REBOOKING_AS_OF` | Optional request time, e.g. `2026-11-18T05:00:00`. Empty uses the real clock. See *Agent rebooking page*. |
 
 `.env` is git-ignored. Without the OpenRouter key the service still works and returns the fallback
 explanation. Without Supabase the suggestion endpoint returns `503`.
 
 ## Database and import
 
-1. Apply `supabase/migrations/20261205000000_create_rebooking_tables.sql`: paste it into the Supabase
+1. Apply the two files in `supabase/migrations/` in name order (the data tables, then
+   `rebooking_confirmations`): paste them into the Supabase
    SQL editor, or run `supabase db push` if you use the Supabase CLI with a linked project.
 2. Load the data:
 
@@ -84,6 +88,45 @@ Interactive docs: http://127.0.0.1:8000/docs
 ```bash
 uv run python -m scripts.check_setup   # queries both Supabase tables and checks the OpenRouter key
 ```
+
+## Agent rebooking page
+
+One screen for agents, built against [handoff_acceptance_criteria.md](handoff_acceptance_criteria.md).
+It lists every cancelled booking still waiting (newest `cancellation_time` first), each with exactly
+one suggestion, its `suggestion_status` and a Confirm button. Opening a booking shows, on the same
+screen, the target flight, its departure, `open_seats_total`, `open_seats_adjacent_max`, whether
+`waiver_eligible` is true, and the reason the model gave.
+
+Start the service and the page in two terminals:
+
+```bash
+uv run uvicorn app.main:app            # service on http://127.0.0.1:8000
+cd web && npm install && npm run dev   # page on http://127.0.0.1:5173
+```
+
+The page calls only the rebooking service (`/api` is proxied to it). It needs no keys of its own.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /waiting-bookings` | The waiting list with one suggestion and status per booking |
+| `GET /waiting-bookings/{booking_id}` | The opened booking, with the model's reason |
+| `POST /waiting-bookings/{booking_id}/confirm` | Records the agent's decision in `rebooking_confirmations`; the booking leaves the list. Nothing is booked. |
+
+How the single suggestion is chosen (`matching.single_proposal`):
+
+- The best flight is the earliest flight that passes every rule and has a seat for everyone.
+- `ready_to_confirm`: the whole party can sit side by side there (`open_seats_adjacent_max` covers the party).
+- `split_party_confirm`: it cannot. The largest side-by-side group, including the lead passenger, goes
+  on the best flight; the rest go on the next flight that passes the same rules and has seats for them.
+  Never more passengers on a flight than it has open seats. Never confirmed automatically.
+- `no_option_found`: no flight met the rules. The booking still opens and says why.
+
+The flights are chosen by the deterministic rules; the OpenRouter model writes the reason, and its
+text is validated as described below. No suggestion text is fixed in the page.
+
+`REBOOKING_AS_OF`: the bulletin sends waiver requests made after 23 November 2026 to Revenue
+Management (2.5). With the real clock every waiver booking is therefore `no_option_found`, with that
+reason. To work the storm queue as it stood, set `REBOOKING_AS_OF` to a time inside the window.
 
 ## Test
 
@@ -247,6 +290,21 @@ travelers appear as `Traveler 1 (adult)`. Its reply is rejected, and the fallbac
 valid JSON, changes `waiver_eligible` or `status`, omits or adds an option, mentions a flight number
 that is not an approved option, mentions a dollar amount that is not in the deterministic result, or
 writes the waiver documentation line itself (the code adds that line).
+
+## Conflicts between the acceptance criteria and the spec
+
+1. **When to split.** The spec splits only when inventory cannot carry the party on one flight. The
+   criteria require a split when the best flight cannot seat the party side by side (party of 4, three
+   seats together). The page follows the criteria, the `POST /rebooking-suggestions` endpoint still
+   follows the spec. On the supplied data the page shows 64 of 140 bookings as `split_party_confirm`,
+   including couples who could fly on one flight in separate seats. Please confirm this is intended.
+2. **Children.** The page's split has no passenger details, so it cannot apply the spec's rule that
+   children stay with a responsible adult. The lead passenger is placed with the larger group and the
+   agent is told to ask the family.
+3. **"Each suggestion comes from the model."** The model writes the reason; it does not pick flights.
+4. **File name.** The criteria refer to `SPEC.md`; the file is `REBOOKING_SPEC.md`.
+5. **No natural `no_option_found`.** With availability as of 18 November every booking has an option.
+   The state is covered by tests and appears with a later `REBOOKING_AS_OF`.
 
 ## Data issues, conflicts and assumptions
 

@@ -92,6 +92,7 @@ class FlightProposal(BaseModel):
     seats_proposed: int
     # Named travelers on this flight, or None when passenger details were not supplied.
     travelers: list[Passenger] | None = None
+    includes_lead_passenger: bool = False
     waiver_documentation_line: str | None = None
 
 
@@ -172,6 +173,8 @@ class SuggestionResponse(BaseModel):
     booking: BookingView
     as_of: datetime
     status: Literal["proposals_ready", "revenue_management_review", "unresolved"]
+    # Set for the agent page, which shows exactly one suggestion per booking.
+    suggestion_status: Literal["ready_to_confirm", "split_party_confirm", "no_option_found"] | None = None
     route_to: Literal["agent", "revenue_management"]
     options: list[Option] = []
     escalation_reasons: list[str] = []
@@ -185,3 +188,37 @@ class SuggestionResponse(BaseModel):
         "Suggestions only. Nothing has been booked, charged, held or sent. Open-seat counts are a "
         "snapshot: recheck live availability before any booking action."
     )
+
+
+# ---- agent page -------------------------------------------------------------
+
+
+class WaitingFlight(BaseModel):
+    flight_no: str
+    departure_datetime: datetime
+    seats_proposed: int
+    includes_lead_passenger: bool
+
+
+class WaitingBooking(BaseModel):
+    booking_id: str
+    lead_passenger_name: str
+    party_size: int
+    origin_airport: str
+    destination_airport: str
+    earliest_acceptable_departure: datetime
+    cancellation_time: datetime
+    suggestion_status: Literal["ready_to_confirm", "split_party_confirm", "no_option_found"]
+    suggested_flights: list[WaitingFlight]
+
+
+class WaitingList(BaseModel):
+    as_of: datetime
+    bookings: list[WaitingBooking]
+
+
+class Confirmation(BaseModel):
+    booking_id: str
+    suggestion_status: str
+    flights: list[WaitingFlight]
+    note: str = "Recorded the agent's decision only. The booking itself is made in Southwest's own systems."

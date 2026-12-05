@@ -11,6 +11,8 @@ class Settings:
     openrouter_api_key: str
     openrouter_model: str
     openrouter_timeout_seconds: float
+    # Optional fixed request time (naive ISO datetime). Empty = the real clock.
+    rebooking_as_of: str = ""
 
 
 def get_settings() -> Settings:
@@ -21,4 +23,5 @@ def get_settings() -> Settings:
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY", "").strip(),
         openrouter_model=os.getenv("OPENROUTER_MODEL", "").strip() or "anthropic/claude-sonnet-5.5",
         openrouter_timeout_seconds=float(os.getenv("OPENROUTER_TIMEOUT_SECONDS", "").strip() or 30),
+        rebooking_as_of=os.getenv("REBOOKING_AS_OF", "").strip(),
     )

@@ -23,9 +23,29 @@ class InvalidRequest(ValueError):
 
 
 def build_suggestion(
-    booking: Booking, flights: list[Flight], request: SuggestionRequest, as_of: datetime
+    booking: Booking,
+    flights: list[Flight],
+    request: SuggestionRequest,
+    as_of: datetime,
+    single: bool = False,
 ) -> SuggestionResponse:
-    """`flights` are the availability rows for the booking's own airport pair."""
+    """`flights` are the availability rows for the booking's own airport pair.
+    `single` returns exactly one suggestion and a suggestion_status, for the agent page."""
+    response = _build(booking, flights, request, as_of, single)
+    if single:
+        response.suggestion_status = (
+            "no_option_found"
+            if not response.options
+            else "split_party_confirm"
+            if response.options[0].type == "split"
+            else "ready_to_confirm"
+        )
+    return response
+
+
+def _build(
+    booking: Booking, flights: list[Flight], request: SuggestionRequest, as_of: datetime, single: bool
+) -> SuggestionResponse:
     eligible = booking.waiver_eligible  # the decision; never reassessed (1.3-1.4)
     passengers = request.passengers
     if passengers is not None:
@@ -97,6 +117,9 @@ def build_suggestion(
             "The passenger list has a child and no responsible adult. A child is never assigned alone: "
             "return to the agent for alternatives."
         )
+    elif single:
+        one = matching.single_proposal(usable, size)
+        proposals = [one] if one else []
     else:
         proposals = matching.whole_party_proposals(usable, size, passengers)
         first_together = min((p.legs[0].flight.departure_datetime for p in proposals), default=None)
@@ -189,6 +212,7 @@ def _option(rank: int, proposal: matching.Proposal, booking: Booking, doc_line: 
                 **leg.flight.model_dump(exclude={"aircraft_type"}),
                 seats_proposed=leg.seats,
                 travelers=leg.travelers,
+                includes_lead_passenger=leg.includes_lead,
                 waiver_documentation_line=doc_line,
             )
             for leg in legs
