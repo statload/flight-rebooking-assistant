@@ -15,7 +15,9 @@ Policy comes from the *Storm Travel Waiver Fare Rules Bulletin (Denver, November
 suggestions were built against are in [REBOOKING_SPEC.md](REBOOKING_SPEC.md) (the acceptance criteria
 call it `SPEC.md`).
 
-Minutes readout: [docs/denver_storm_rebooking_readout.md](docs/denver_storm_rebooking_readout.md).
+Minutes readout (one page, Google Doc, open to anyone with the link):
+[Denver Storm Rebooking Analysis](https://docs.google.com/document/d/1NxRcPR_yEKWbmQV-cmHWg56vDpmAmYa2B673HQtUzAk/edit?usp=sharing).
+A copy is in [docs/denver_storm_rebooking_readout.md](docs/denver_storm_rebooking_readout.md).
 
 ## Layout
 
