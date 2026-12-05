@@ -11,8 +11,11 @@ proposes, the agent asks the customer, and the customer must accept before anyth
 - Supabase (Postgres) holds the two supplied datasets
 - OpenRouter writes the agent-facing wording, after the options have been validated in Python
 
-Policy comes from the *Storm Travel Waiver Fare Rules Bulletin (Denver, November 2026)*; product
-decisions come from [REBOOKING_SPEC.md](REBOOKING_SPEC.md).
+Policy comes from the *Storm Travel Waiver Fare Rules Bulletin (Denver, November 2026)*. The rules the
+suggestions were built against are in [REBOOKING_SPEC.md](REBOOKING_SPEC.md) (the acceptance criteria
+call it `SPEC.md`).
+
+Minutes readout: [docs/denver_storm_rebooking_readout.md](docs/denver_storm_rebooking_readout.md).
 
 ## Layout
 
@@ -116,6 +119,24 @@ The page calls only the rebooking service (`/api` is proxied to it). It needs no
 | `GET /waiting-bookings` | The waiting list with one suggestion and status per booking |
 | `GET /waiting-bookings/{booking_id}` | The opened booking, with the model's reason |
 | `POST /waiting-bookings/{booking_id}/confirm` | Records the agent's decision in `rebooking_confirmations`; the booking leaves the list. Nothing is booked. |
+
+### Claude Code instruction for the page
+
+The key instruction (the full prompt is in [BUILD_PROMPT.md](BUILD_PROMPT.md)):
+
+> Read `handoff_acceptance_criteria.md`, `REBOOKING_SPEC.md` and the existing service in `app/`. Build
+> the agent rebooking page on top of that service and run it locally. [...] Flag any conflict between
+> the criteria, the spec and the current code before you resolve it. [...] A React 19 page in
+> TypeScript inside a `web` folder, on one screen. It calls only the rebooking service.
+
+### Changes made to Claude Code's output
+
+- Claude Code's first service split a party only when no flight had enough seats and returned up to
+  four options per booking. For the page this was replaced with exactly one suggestion and the
+  criteria's split rule (side-by-side seats on the best flight), so BKG-10050 shows
+  `split_party_confirm` with three on WN1028 and one on WN1056.
+- The page prompt first said "served by the FastAPI app". That line was changed to a React 19 page in
+  TypeScript in `web/` before the build, because the handoff needs a React page.
 
 How the single suggestion is chosen (`matching.single_proposal`):
 
@@ -272,7 +293,7 @@ Other outcomes:
 
 | Spec | Implementation |
 | --- | --- |
-| Assistant proposes, agent approves | Two read-only endpoints. Every response lists `required_confirmations`, ending with the family's acceptance. |
+| Assistant proposes, agent approves | Suggestion endpoints only read. Confirm records the agent's decision and nothing else. Every response lists `required_confirmations`, ending with the family's acceptance. |
 | `waiver_eligible` is final (1.3-1.4) | The flag is imported as-is and only ever read. A `false` flag switches the fare branch; it never rejects or escalates. |
 | Same airport pair, at or after `earliest_acceptable_departure`, enough seats, `scheduled`/`delayed` only | `matching.flight_violations` runs on every flight on the route; only flights for the booking's own airport pair are read. Rejected flights are listed with reasons in `excluded_flights`. |
 | Checks apply to every proposed flight | Split flights come from the same filtered list; a test asserts every flight of every option for all 140 bookings. |
@@ -296,13 +317,16 @@ valid JSON, changes `waiver_eligible` or `status`, omits or adds an option, ment
 that is not an approved option, mentions a dollar amount that is not in the deterministic result, or
 writes the waiver documentation line itself (the code adds that line).
 
-## Conflicts between the acceptance criteria and the spec
+## Conflicts between the acceptance criteria and the spec, and the choices made
 
-1. **When to split.** The spec splits only when inventory cannot carry the party on one flight. The
+1. **When to split.** The spec originally split a party only when no flight had enough seats. The
    criteria require a split when the best flight cannot seat the party side by side (party of 4, three
-   seats together). The page follows the criteria, the `POST /rebooking-suggestions` endpoint still
-   follows the spec. On the supplied data the page shows 64 of 140 bookings as `split_party_confirm`,
-   including couples who could fly on one flight in separate seats. Please confirm this is intended.
+   seats together). **Choice: the page follows the criteria**, because that is what the handoff test
+   checks, and `REBOOKING_SPEC.md` (Split Parties) was updated to say so. The cost is that splits are
+   common: 64 of 140 bookings in the supplied data are `split_party_confirm`, including couples who
+   could fly on one flight in separate seats. Every split therefore tells the agent to ask the family,
+   and nothing is confirmed automatically. `POST /rebooking-suggestions` still lists the whole-party
+   alternatives for the same booking.
 2. **Children.** The page's split has no passenger details, so it cannot apply the spec's rule that
    children stay with a responsible adult. The lead passenger is placed with the larger group and the
    agent is told to ask the family.
@@ -345,7 +369,9 @@ Found while inspecting the supplied files. None was filled in by guessing.
 
 ## Verification status
 
-- Verified locally: 69 tests pass; the migration applies (twice) to a real PostgreSQL instance and
+- Verified locally: 79 tests pass; the page type-checks and builds; the migration applies (twice) to a real PostgreSQL instance and
   accepts the full import payload; the server starts and reports missing configuration correctly.
 - Verified live: import through the Supabase API (run twice), reads from the service, and OpenRouter
-  explanations passing validation.
+  explanations passing validation. The page was run in Chrome against the live project: BKG-10050
+  opened, Confirm recorded the decision in `rebooking_confirmations`, and the list went from 140 to 139.
+- Not done: the five timed itineraries. That is Rosalind's acceptance run.

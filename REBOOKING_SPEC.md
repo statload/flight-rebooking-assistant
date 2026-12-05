@@ -18,6 +18,9 @@ Verify passenger details, live availability, airports, dates, connections, seati
 ## Split Parties
 These are product rules, additional to §3.5:
 
+- **Agent page (one suggestion per booking; updated 6 December 2026 to match `handoff_acceptance_criteria.md`).** The best flight is the earliest valid flight with a seat for everyone. If `open_seats_adjacent_max` covers the party, suggest the whole party on it (`ready_to_confirm`). If it does not, suggest a split (`split_party_confirm`): the largest side-by-side group, including the lead passenger, on the best flight, and the rest on the next valid flight with seats for them. Never assign more passengers to a flight than it has open seats. If no flight meets the rules, say so (`no_option_found`). Nothing is confirmed automatically.
+- This replaces the earlier rule of splitting only when no flight had enough seats. It makes splits common (64 of 140 bookings in the supplied data), so the agent must ask the family every time. `open_seats_adjacent_max` is a count, not a seat map: the agent still verifies the seats.
+- The page has no passenger details. The rules below on children and elderly travelers apply whenever the agent supplies them, and otherwise are checked by the agent with the family before Confirm.
 - Keep the family on one flight in one row first; verify adjacency rather than inferring it from seat counts.
 - If splitting is necessary, keep multiple children together with a responsible adult. For two adults and two children with three seats available, suggest the children and one adult first; the other adult takes a later valid flight.
 - With one child and an elderly traveler, keep both with another responsible adult; remaining members take another valid flight.

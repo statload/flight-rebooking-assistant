@@ -67,3 +67,32 @@ Implement the service, not just a plan.
 - Keep the implementation small and readable. No frontend is required.
 
 Start by inspecting the repository and attached files, then implement the service end to end. Ask me only for genuinely blocking information or credentials.
+
+---
+
+## Page prompt
+
+Given after the service was built, with `handoff_acceptance_criteria.md`.
+
+Read `handoff_acceptance_criteria.md`, `REBOOKING_SPEC.md` and the existing service in `app/`. Build the agent rebooking page on top of that service and run it locally. Reuse `app/config.py`, the Supabase tables and the existing matching, fare and explanation code. Flag any conflict between the criteria, the spec and the current code before you resolve it.
+
+Service
+- Add an endpoint that lists every cancelled booking still waiting, read from Supabase, newest `cancellation_time` first.
+- Each booking gets exactly one suggestion and a `suggestion_status`: `ready_to_confirm`, `split_party_confirm` or `no_option_found`.
+- Flights are still chosen by the deterministic code. The short reason comes from the OpenRouter call and is validated as today. No suggestion text is hard-coded in the page.
+- Split rule from the criteria: when the best flight cannot seat the party side by side, seat the largest adjacent group, including the lead passenger, on that flight, and place the rest on another flight that passes the same checks. Never assign more passengers to a flight than it has open seats.
+- Add a Confirm endpoint that records the agent's confirmation against the booking in Supabase (new migration). A confirmed booking leaves the waiting list. Nothing is ever confirmed automatically, and nothing is booked.
+
+Page
+- A React 19 page in TypeScript inside a `web` folder, on one screen. It calls only the rebooking service. No second screen, tab or tool.
+- Each row: `booking_id`, `lead_passenger_name`, `party_size`, `origin_airport`, `destination_airport`, `earliest_acceptable_departure`, the suggestion, its status, and a Confirm button.
+- Opening a booking shows, on the same screen: target `flight_no`, `departure_datetime`, `open_seats_total`, `open_seats_adjacent_max`, whether `waiver_eligible` is true, and the model's short reason.
+- A split shows who sits together on which flight, and the other passenger's `flight_no` and `departure_datetime`.
+- A `no_option_found` booking still opens and says plainly that no flight met the rules. No empty panel, no endless spinner.
+
+Run and verify
+- Start the service and the page locally and open it in a browser.
+- Check a `ready_to_confirm`, a `split_party_confirm` (party of 4, best flight with `open_seats_adjacent_max` of 3) and a `no_option_found` booking, then click Confirm and check the row leaves the list.
+- Add tests for the list order, the three statuses, the split rule and Confirm.
+- Update the README: how to run the service and the page, environment variable names only, a pointer to the spec, and a screenshot of the confirmed split. No keys anywhere in the repo.
+- Report what you verified, what you could not, and any assumptions.
