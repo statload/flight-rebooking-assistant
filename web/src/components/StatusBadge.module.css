@@ -1,0 +1,47 @@
+.badge {
+  display: inline-flex;
+  padding: var(--space-1) 9px;
+  border-radius: var(--radius-small);
+  font: var(--weight-medium) var(--type-badge);
+  white-space: nowrap;
+}
+
+.positive {
+  background: var(--color-positive-soft);
+  color: var(--color-positive);
+}
+
+.caution {
+  background: var(--color-caution-soft);
+  color: var(--color-caution);
+}
+
+.neutral {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.flight {
+  display: inline-flex;
+  align-items: center;
+  font: var(--weight-medium) var(--type-small);
+  white-space: nowrap;
+}
+
+.pill {
+  gap: 6px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+}
+
+.plain {
+  gap: var(--space-2);
+  background: none;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}

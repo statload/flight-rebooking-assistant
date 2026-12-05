@@ -1,0 +1,30 @@
+.loading {
+  padding: var(--space-6) 0;
+  color: var(--color-text-muted);
+}
+
+.retry {
+  margin-top: var(--space-3);
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.skeleton span {
+  height: 12px;
+  border-radius: var(--radius-small);
+  background: var(--color-border);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.skeleton span:last-child {
+  width: 60%;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}

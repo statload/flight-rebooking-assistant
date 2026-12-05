@@ -1,0 +1,27 @@
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: var(--weight-medium) var(--type-caption);
+  color: var(--color-text);
+}
+
+.pagination button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.pagination button:hover:not(:disabled) {
+  color: var(--color-accent);
+}
+
+.pagination button[aria-current="page"] {
+  color: var(--color-accent);
+}
+
+.pagination button:disabled {
+  color: var(--color-text-subtle);
+  cursor: default;
+}

@@ -1,0 +1,120 @@
+/*
+ * Design tokens for the rebooking page.
+ *
+ * Two layers. The palette holds the raw values of the Figma collection
+ * "Rebooking · Interface", under the names it uses there. The roles below it say what a
+ * value is for. Components read roles only, so a palette change never touches a component.
+ */
+
+:root {
+  /* ---- palette (Figma: Rebooking · Interface) ---- */
+  --palette-surface: #ffffff;
+  --palette-bg: #f5f6f8;
+  --palette-ink: #18202a;
+  --palette-muted: #66717f;
+  --palette-subtle: #8b94a1;
+  --palette-line: #e3e7ed;
+  --palette-blue: #214fd6;
+  --palette-blue-soft: #edf2ff;
+  --palette-navy: #132b55;
+  --palette-green: #287450;
+  --palette-green-soft: #eaf5ee;
+  --palette-amber: #99631b;
+  --palette-amber-soft: #fbf2df;
+  /* The checkbox and the disabled button come from the file's component library. */
+  --palette-control-border: #757575;
+  --palette-control-text: #1e1e1e;
+  --palette-on-brand: #f5f5f5;
+  --palette-disabled-text: #b3b3b3;
+  /* Not in the Figma file: the design has no error state. Used for failed requests only. */
+  --palette-red: #a4262c;
+  --palette-red-soft: #fbeceb;
+  --palette-blue-pressed: #1a40b0;
+
+  /* ---- colour roles ---- */
+  --color-surface: var(--palette-surface);
+  --color-surface-sunken: var(--palette-bg);
+  --color-surface-selected: var(--palette-blue-soft);
+  --color-text: var(--palette-ink);
+  --color-text-muted: var(--palette-muted);
+  --color-text-subtle: var(--palette-subtle);
+  --color-text-emphasis: var(--palette-navy);
+  --color-text-disabled: var(--palette-disabled-text);
+  --color-text-on-accent: var(--palette-on-brand);
+  --color-text-control: var(--palette-control-text);
+  --color-border: var(--palette-line);
+  --color-border-control: var(--palette-control-border);
+  --color-accent: var(--palette-blue);
+  --color-accent-pressed: var(--palette-blue-pressed);
+  --color-accent-soft: var(--palette-blue-soft);
+  --color-positive: var(--palette-green);
+  --color-positive-soft: var(--palette-green-soft);
+  --color-caution: var(--palette-amber);
+  --color-caution-soft: var(--palette-amber-soft);
+  --color-danger: var(--palette-red);
+  --color-danger-soft: var(--palette-red-soft);
+  --color-disabled: var(--palette-line);
+  --color-focus: var(--palette-blue);
+
+  /* ---- type ---- */
+  --font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* size/line-height pairs, as drawn. Use as: font: var(--weight-medium) var(--type-body); */
+  --type-micro: 11px/15px var(--font-sans);
+  --type-overline: 11px/16px var(--font-sans);
+  --type-caption: 12px/17px var(--font-sans);
+  --type-badge: 12px/16px var(--font-sans);
+  --type-small: 13px/18px var(--font-sans);
+  --type-small-loose: 13px/19px var(--font-sans);
+  --type-body: 14px/20px var(--font-sans);
+  --type-body-loose: 14px/22px var(--font-sans);
+  --type-lead: 15px/21px var(--font-sans);
+  --type-lead-loose: 15px/22px var(--font-sans);
+  --type-control: 16px/16px var(--font-sans);
+  --type-label: 16px/22px var(--font-sans);
+  --type-subtitle: 17px/24px var(--font-sans);
+  --type-source: 18px/26px var(--font-sans);
+  --type-code: 19px/27px var(--font-sans);
+  --type-title-small: 20px/28px var(--font-sans);
+  --type-title: 22px/31px var(--font-sans);
+  --type-title-large: 24px/34px var(--font-sans);
+  --type-amount: 25px/35px var(--font-sans);
+  --type-heading: 28px/39px var(--font-sans);
+  --type-heading-large: 30px/44px var(--font-sans);
+  --type-airport: 32px/45px var(--font-sans);
+  --type-display-small: 34px/48px var(--font-sans);
+  --type-time: 38px/53px var(--font-sans);
+  --type-display: 46px/64px var(--font-sans);
+
+  /* ---- space (4px grid) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* ---- shape ---- */
+  --radius-small: 4px;
+  --radius-callout: 5px;
+  --radius-medium: 6px;
+  --radius-large: 8px;
+  --radius-full: 999px;
+  --border-width: 1px;
+
+  /* ---- sizes ---- */
+  --size-control: 40px;
+  --size-field: 44px;
+  --size-header: 72px;
+  --size-row: 66px;
+  --size-page: 1440px;
+  --size-inspector: 408px;
+  --size-aside: 424px;
+}

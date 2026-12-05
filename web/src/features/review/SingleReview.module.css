@@ -1,0 +1,196 @@
+/* Positions follow frame "02 · Booking review" (1440 × 1000). */
+
+.meta {
+  margin-top: 5px;
+  font: var(--weight-regular) var(--type-lead);
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+}
+
+.headRule {
+  margin-top: 38px;
+}
+
+.eyebrow {
+  font: var(--weight-semibold) var(--type-micro);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.flightHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: 13px;
+}
+
+.flightNo {
+  font: var(--weight-semibold) var(--type-subtitle);
+}
+
+/* Departure at x = 0, rule from 268 to 560, arrow at 580, arrival at 710, in a 920px column. */
+.journey {
+  display: grid;
+  grid-template-columns: 268px minmax(40px, 292px) 42px 88px auto;
+  align-items: center;
+  margin-top: 21px;
+}
+
+.journey > div:last-child {
+  grid-column: 5;
+}
+
+.airport {
+  font: var(--weight-medium) var(--type-code);
+  color: var(--color-text-muted);
+}
+
+.time {
+  margin-top: 3px;
+  font: var(--weight-semibold) var(--type-display);
+}
+
+.date {
+  margin-top: 1px;
+  color: var(--color-text-muted);
+}
+
+.line {
+  height: 1px;
+  margin-top: 21px;
+  background: var(--color-border);
+}
+
+.arrow {
+  margin: 21px 0 0 var(--space-5);
+  font: var(--weight-regular) 30px/42px var(--font-sans);
+  color: var(--color-text-subtle);
+}
+
+.seats {
+  display: flex;
+  align-items: baseline;
+  margin-top: 25px;
+}
+
+.seats strong {
+  width: 187px;
+  font-weight: var(--weight-medium);
+}
+
+.seats span,
+.muted {
+  font: var(--weight-regular) var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.none {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: 13px;
+  color: var(--color-text-muted);
+}
+
+.none .flightNo {
+  color: var(--color-text);
+}
+
+.sectionRule {
+  max-width: 920px;
+  margin-top: 27px;
+}
+
+.fare {
+  display: grid;
+  grid-template-columns: 368px 1fr;
+  margin-top: 26px;
+}
+
+.sectionTitle {
+  font: var(--weight-semibold) var(--type-subtitle);
+}
+
+.amount {
+  margin-top: 17px;
+  font: var(--weight-semibold) var(--type-heading);
+}
+
+.amount + .muted {
+  margin-top: 3px;
+}
+
+.fareRules {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding-top: 6px;
+}
+
+.fareRules .muted {
+  margin-top: 0;
+}
+
+.waiverYes,
+.waiverNo {
+  font-weight: var(--weight-medium);
+}
+
+.waiverYes {
+  color: var(--color-positive);
+}
+
+.why {
+  display: grid;
+  grid-template-columns: 234px minmax(0, 686px);
+  margin-top: 24px;
+}
+
+.whyTitle {
+  padding-top: 3px;
+  font: var(--weight-semibold) var(--type-lead);
+}
+
+.footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  padding: 10px var(--space-8) 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+@media (max-width: 1100px) {
+  .footer {
+    position: static;
+    margin: var(--space-8) calc(-1 * var(--space-8)) 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .journey {
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .journey > div:last-child {
+    grid-column: 3;
+  }
+
+  .line {
+    display: none;
+  }
+
+  .arrow {
+    margin-left: 0;
+  }
+
+  .time {
+    font: var(--weight-semibold) var(--type-airport);
+  }
+
+  .fare,
+  .why {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+}

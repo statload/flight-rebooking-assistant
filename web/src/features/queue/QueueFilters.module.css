@@ -1,0 +1,16 @@
+/* 420 + 3 × 172 with 8px gaps: the 960px column of the design. */
+.filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 420fr) repeat(3, minmax(140px, 172fr));
+  gap: var(--space-2);
+}
+
+@media (max-width: 720px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filters > :first-child {
+    grid-column: 1 / -1;
+  }
+}

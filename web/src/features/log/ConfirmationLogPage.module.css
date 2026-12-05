@@ -1,0 +1,131 @@
+/* Positions follow frame "04 · Confirmation log" (1440 × 1000). */
+.page {
+  max-width: var(--size-page);
+  margin: 0 auto;
+  padding: 39px var(--space-8) var(--space-8);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: 28px;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.title {
+  font: var(--weight-semibold) var(--type-heading-large);
+}
+
+.sub {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.count {
+  margin-top: var(--space-3);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.card {
+  min-height: 460px;
+  margin-top: 31px;
+  overflow-x: auto;
+  border-radius: var(--radius-large);
+  background: var(--color-surface-sunken);
+}
+
+/* Columns at 24, 408, 940 and 1170 of 1376. */
+.table {
+  width: 100%;
+  min-width: 760px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table th {
+  height: 57px;
+  padding: 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+  font: var(--weight-medium) var(--type-overline);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.table th:nth-child(1) {
+  width: 29.65%;
+  padding-left: var(--space-6);
+}
+
+.table th:nth-child(2) {
+  width: 38.66%;
+}
+
+.table th:nth-child(3) {
+  width: 16.72%;
+}
+
+.table td {
+  padding: var(--space-4) 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+  vertical-align: top;
+}
+
+.table td:first-child {
+  padding-left: var(--space-6);
+}
+
+.table td strong {
+  display: block;
+  font-weight: var(--weight-semibold);
+}
+
+.table td > span {
+  display: block;
+  font: var(--weight-regular) var(--type-small-loose);
+  color: var(--color-text-muted);
+}
+
+.table td code {
+  font: var(--weight-medium) var(--type-small) var(--font-sans);
+  font-family: var(--font-sans);
+  color: var(--color-caution);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  padding-top: 109px;
+  text-align: center;
+}
+
+.empty h2 {
+  font: var(--weight-semibold) 24px/35px var(--font-sans);
+}
+
+.empty p {
+  max-width: 520px;
+  margin-top: 13px;
+  font: var(--weight-regular) var(--type-lead-loose);
+  color: var(--color-text-muted);
+}
+
+.review {
+  width: 240px;
+  margin-top: 34px;
+}
+
+.footnote {
+  margin-top: 28px;
+  font: var(--weight-regular) var(--type-small-loose);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: var(--space-6) var(--space-4);
+  }
+}

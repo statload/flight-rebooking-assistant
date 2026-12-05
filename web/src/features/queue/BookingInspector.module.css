@@ -1,0 +1,167 @@
+/* Vertical positions follow the 408 × 842 inspector of the design. */
+.inspector {
+  min-height: 842px;
+  padding: var(--space-6);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.eyebrow {
+  font: var(--weight-semibold) var(--type-micro);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.empty {
+  margin-top: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.id {
+  margin-top: var(--space-2);
+  font: var(--weight-semibold) var(--type-title-large);
+}
+
+.name {
+  margin-top: 2px;
+  font: var(--weight-medium) var(--type-label);
+}
+
+.party {
+  margin-top: var(--space-1);
+  font: var(--weight-regular) var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.itinerary {
+  margin-top: 18px;
+  padding-top: var(--space-5);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.sectionTitle {
+  font: var(--weight-semibold) var(--type-body);
+}
+
+.airports {
+  display: grid;
+  grid-template-columns: 148px 98px 1fr;
+  align-items: center;
+  margin-top: 13px;
+  font: var(--weight-semibold) var(--type-airport);
+}
+
+.arrow {
+  font: var(--weight-regular) var(--type-title-large);
+  color: var(--color-text-subtle);
+}
+
+.times {
+  display: grid;
+  grid-template-columns: 246px 1fr;
+  margin-top: 3px;
+}
+
+.flight + .times {
+  margin-top: var(--space-4);
+}
+
+.time {
+  font: var(--weight-semibold) var(--type-title-small);
+}
+
+.date {
+  margin-top: 3px;
+  font: var(--weight-regular) var(--type-caption);
+  color: var(--color-text-muted);
+}
+
+.flight {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.flightHead {
+  display: grid;
+  grid-template-columns: 246px 1fr;
+  align-items: center;
+}
+
+.flightNo {
+  font: var(--weight-semibold) var(--type-body);
+}
+
+.fact,
+.earliest {
+  font: var(--weight-regular) var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.fact + .fact {
+  margin-top: 1px;
+}
+
+.earliest {
+  margin-top: 9px;
+}
+
+.fare {
+  display: grid;
+  justify-items: start;
+  margin-top: 17px;
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.amount {
+  margin-top: 13px;
+  font: var(--weight-semibold) var(--type-amount);
+}
+
+.fareLine {
+  margin-top: 2px;
+  font: var(--weight-regular) var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.fareDetail {
+  max-width: 250px;
+  margin-top: 10px;
+  font: var(--weight-regular) var(--type-small-loose);
+  color: var(--color-text-muted);
+}
+
+.callout {
+  margin-top: 26px;
+}
+
+/* Not in the design file: the acceptance criteria ask for the model's reason beside the list. */
+.why {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.why p {
+  font: var(--weight-regular) var(--type-small-loose);
+}
+
+.recorded {
+  margin-top: var(--space-6);
+  font: var(--weight-medium) var(--type-small);
+  color: var(--color-positive);
+}
+
+.actions {
+  margin-top: var(--space-6);
+}
+
+.footnote {
+  margin-top: var(--space-4);
+  font: var(--weight-regular) var(--type-micro);
+  color: var(--color-text-muted);
+}

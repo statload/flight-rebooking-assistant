@@ -1,0 +1,202 @@
+/* Positions follow frame "03 · Split-party review" (1440 × 1000). */
+
+.summary {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: 4px;
+}
+
+.party {
+  font: var(--weight-medium) var(--type-label);
+  white-space: pre-wrap;
+}
+
+.earliest {
+  margin-top: var(--space-2);
+  font: var(--weight-regular) var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.find {
+  width: 210px;
+  margin-bottom: 6px;
+}
+
+.headRule {
+  margin-top: var(--space-3);
+}
+
+.first {
+  display: grid;
+  grid-template-columns: 464px 1fr;
+  align-items: center;
+  min-height: 60px;
+  padding: 0 var(--space-6) 0 18px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+.firstLabel {
+  font: var(--weight-semibold) var(--type-caption);
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.firstTitle {
+  margin-top: 1px;
+  font: var(--weight-semibold) var(--type-label);
+}
+
+.firstNote {
+  font: var(--weight-regular) var(--type-small);
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+}
+
+.heading {
+  margin-top: var(--space-6);
+  font: var(--weight-semibold) var(--type-title-small);
+}
+
+.sub {
+  margin-top: 5px;
+  font: var(--weight-regular) var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-6);
+  margin-top: 21px;
+}
+
+.card {
+  min-height: 299px;
+  padding: 18px var(--space-5) 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+.cardHead {
+  display: grid;
+  grid-template-columns: 1fr 146px;
+  align-items: baseline;
+}
+
+.cardHead:first-child {
+  grid-template-columns: 1fr 92px;
+}
+
+.flightNo {
+  font: var(--weight-semibold) var(--type-subtitle);
+}
+
+.cardDate {
+  font: var(--weight-medium) var(--type-caption);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.time {
+  margin: var(--space-4) 0 3px;
+  font: var(--weight-medium) var(--type-time);
+  color: var(--color-text-emphasis);
+}
+
+.route {
+  font: var(--weight-medium) var(--type-body);
+}
+
+.places {
+  font: var(--weight-regular) var(--type-caption);
+  color: var(--color-text-muted);
+}
+
+.slots {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: 13px;
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.slots li {
+  display: grid;
+  grid-template-columns: 89px 1fr 96px;
+  align-items: center;
+  height: 46px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-radius: var(--radius-callout);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.slots li:focus-within {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.slots li span:first-child {
+  font: var(--weight-medium) var(--type-caption);
+}
+
+/* The name sits where the design writes "Not assigned"; that text is the empty field's placeholder. */
+.slots input,
+.slots select {
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--weight-regular) var(--type-body);
+  color: var(--color-text);
+  outline: none;
+}
+
+.slots input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.slots select {
+  font: var(--weight-medium) var(--type-caption);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.guidance {
+  min-height: 180px;
+  margin-top: var(--space-6);
+  padding: 17px var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+.guidance h3 {
+  font: var(--weight-semibold) var(--type-label);
+}
+
+.guidance ol {
+  display: grid;
+  gap: 17px;
+  margin-top: var(--space-4);
+  counter-reset: rule;
+}
+
+.guidance li {
+  display: grid;
+  grid-template-columns: 39px 1fr;
+  align-items: baseline;
+  counter-increment: rule;
+}
+
+.guidance li::before {
+  content: counter(rule, decimal-leading-zero);
+  font: var(--weight-medium) var(--type-caption);
+  color: var(--color-accent);
+}
+
+.footer {
+  margin-top: 17px;
+}

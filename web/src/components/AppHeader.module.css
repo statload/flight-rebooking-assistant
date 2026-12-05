@@ -1,0 +1,119 @@
+.bar {
+  border-bottom: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: var(--size-header);
+  max-width: var(--size-page);
+  margin: 0 auto;
+  padding: 0 var(--space-8);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 313px;
+}
+
+.wordmark {
+  display: block;
+  width: 184px;
+  height: 28px;
+}
+
+.wordmark img {
+  display: block;
+}
+
+.divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 var(--space-6);
+  background: var(--color-border);
+}
+
+.workspace {
+  font: var(--weight-regular) var(--type-small);
+}
+
+.nav {
+  display: flex;
+  align-self: stretch;
+  gap: var(--space-2);
+  flex: 1;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding-left: var(--space-3);
+  font: var(--weight-regular) var(--type-body);
+  color: var(--color-text-muted);
+}
+
+/* Tab and underline widths as drawn: the underline spans the label's text box, not the label. */
+.rebooking {
+  width: 124px;
+  padding-left: var(--space-4);
+  --underline: 82px;
+}
+
+.log {
+  width: 174px;
+  --underline: 150px;
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.active,
+.active:hover {
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+}
+
+.active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: var(--underline);
+  height: 3px;
+  background: var(--color-accent);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  font: var(--weight-semibold) var(--type-badge);
+  color: var(--color-accent);
+}
+
+@media (max-width: 900px) {
+  .header {
+    gap: var(--space-4);
+    padding: 0 var(--space-4);
+    overflow-x: auto;
+  }
+
+  .brand {
+    width: auto;
+  }
+
+  .divider,
+  .workspace {
+    display: none;
+  }
+}

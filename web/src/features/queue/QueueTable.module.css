@@ -1,0 +1,165 @@
+.scroll {
+  overflow-x: auto;
+}
+
+/* Column positions as drawn, in a 960px table: 16, 260, 384, 512, 802. */
+.table {
+  width: 100%;
+  min-width: 760px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.table th {
+  height: 42px;
+  padding: 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+  font: var(--weight-medium) var(--type-caption);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.table th:nth-child(1) {
+  width: 25.4167%;
+  padding-left: var(--space-4);
+}
+
+.table th:nth-child(2) {
+  width: 12.9167%;
+}
+
+.table th:nth-child(3) {
+  width: 13.3333%;
+}
+
+.table th:nth-child(4) {
+  width: 30.2083%;
+}
+
+.table td {
+  height: var(--size-row);
+  padding: 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.table td:first-child {
+  padding-left: var(--space-4);
+  border-left: var(--border-width) solid var(--color-border);
+}
+
+.table td:last-child {
+  border-right: var(--border-width) solid var(--color-border);
+}
+
+.table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: var(--radius-medium);
+}
+
+.table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: var(--radius-medium);
+}
+
+.table tbody tr {
+  cursor: pointer;
+}
+
+.table tbody tr.selected td {
+  background: var(--color-surface-selected);
+}
+
+.table tbody tr.selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  border-left-color: var(--color-accent);
+}
+
+.id {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--weight-semibold) var(--type-body);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.selected .id {
+  color: var(--color-accent);
+}
+
+.passenger {
+  display: block;
+  margin-top: 3px;
+  font: var(--weight-regular) var(--type-caption);
+  color: var(--color-text-muted);
+}
+
+.selected .passenger {
+  color: var(--color-text);
+}
+
+.route {
+  font: var(--weight-medium) var(--type-body);
+}
+
+.earliest {
+  font: var(--weight-regular) var(--type-small-loose);
+  color: var(--color-text-muted);
+}
+
+/* The text stays where the design puts it; Confirm sits beside it in the column's free space. */
+.suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: var(--space-5);
+}
+
+.status {
+  display: block;
+  margin-top: 1px;
+  font: var(--weight-regular) var(--type-micro);
+  color: var(--color-text-muted);
+}
+
+.suggestion span {
+  display: block;
+  font: var(--weight-medium) var(--type-small-loose);
+}
+
+.selected /* The text stays where the design puts it; Confirm sits beside it in the column's free space. */
+.suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: var(--space-5);
+}
+
+.status {
+  display: block;
+  margin-top: 1px;
+  font: var(--weight-regular) var(--type-micro);
+  color: var(--color-text-muted);
+}
+
+.suggestion span {
+  font-weight: var(--weight-semibold);
+}
+
+.review,
+.attention {
+  font: var(--weight-medium) var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.attention {
+  color: var(--color-caution);
+}
+
+.table tbody tr:hover .review {
+  color: var(--color-text);
+}

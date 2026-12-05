@@ -1,0 +1,79 @@
+.callout {
+  display: grid;
+  align-content: start;
+  border-radius: var(--radius-callout);
+}
+
+.title {
+  font: var(--weight-semibold) var(--type-body);
+}
+
+.body ul {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.caution {
+  background: var(--color-caution-soft);
+}
+
+.caution .title {
+  color: var(--color-caution);
+}
+
+.positive {
+  background: var(--color-positive-soft);
+}
+
+.positive .title {
+  color: var(--color-positive);
+}
+
+.danger {
+  background: var(--color-danger-soft);
+}
+
+.danger .title {
+  color: var(--color-danger);
+}
+
+.neutral {
+  background: var(--color-surface-sunken);
+}
+
+/* Sizes as drawn: the inspector's callout is tighter than the review panel's. */
+.compact {
+  gap: 6px;
+  padding: var(--space-3) 14px 22px;
+  border-radius: var(--radius-medium);
+}
+
+.compact .body {
+  font: var(--weight-regular) var(--type-small-loose);
+  color: inherit;
+}
+
+.compact.caution .body {
+  color: var(--color-caution);
+}
+
+.regular {
+  gap: 10px;
+  padding: 15px var(--space-4) 32px;
+}
+
+.regular .body {
+  max-width: 290px;
+  font: var(--weight-regular) var(--type-body-loose);
+  color: var(--color-text);
+}
+
+.dense {
+  gap: 9px;
+  padding: 14px var(--space-2) 23px var(--space-4);
+}
+
+.dense .body {
+  font: var(--weight-regular) var(--type-small);
+  color: var(--color-text);
+}
